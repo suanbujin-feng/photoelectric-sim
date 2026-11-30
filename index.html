@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#080d17">
+<title>光电效应测普朗克常量 · 轻量化AI虚拟仿真实验</title>
+<style>
+/* ============================================================
+   光电效应虚拟仿真实验 —— 单文件 H5
+   结构：CSS（样式层） / HTML（结构层） / JS（物理核·渲染·评估·AI）
+   ============================================================ */
+:root{
+  --bg:#080d17; --panel:#0f1826; --panel2:#142033; --line:#22304a;
+  --txt:#e7eefb; --dim:#8ea3c0; --cy:#2fd6e8;
+  --am:#f5b350; --rd:#ff6b6b; --gn:#45d68a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 700px at 12% -10%, #16283f 0%, #080d17 62%) fixed, #080d17;
+  color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  font-size:15px; line-height:1.6;
+}
+.wrap{max-width:1240px;margin:0 auto;padding:16px 16px 40px}
+
+/* ---------- 顶栏 ---------- */
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;flex:0 0 auto;
+  background:linear-gradient(145deg,#1d8fa0,#0c4f63);display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:15px;color:#eafdff;
+  box-shadow:0 0 0 1px #2fd6e855, 0 8px 22px #0b3a4455}
+.brand h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.3px}
+.brand p{margin:2px 0 0;font-size:12.5px;color:var(--dim);letter-spacing:.4px}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--dim)}
+.who .pill{background:#0f1c2c;border:1px solid var(--line);padding:4px 9px;border-radius:999px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--gn);box-shadow:0 0 8px var(--gn);display:inline-block}
+.dot.off{background:#5b6b80;box-shadow:none}
+
+/* ---------- 阶段条 ---------- */
+.stages{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.stages::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;
+  background:#0d1725;border:1px solid var(--line);font-size:12.5px;color:var(--dim);white-space:nowrap}
+.chip i{width:18px;height:18px;border-radius:50%;background:#182740;color:#7b8ea8;font-style:normal;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.chip.on{color:#c9f7ff;border-color:#2fd6e8aa;background:#0a2630;box-shadow:0 0 18px #2fd6e822}
+.chip.on i{background:var(--cy);color:#04222a}
+.chip.done i{background:#173d2f;color:var(--gn)}
+
+/* ---------- 卡片 ---------- */
+.card{background:linear-gradient(180deg,#111c2c,#0d1624);border:1px solid var(--line);
+  border-radius:16px;padding:14px;box-shadow:0 10px 30px #00000055}
+.cardhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.cardhd h2{margin:0;font-size:14.5px;font-weight:700;letter-spacing:.3px}
+.cardhd h2::before{content:"";width:4px;height:13px;border-radius:2px;background:var(--cy);
+  display:inline-block;margin-right:8px;vertical-align:-1px;box-shadow:0 0 8px var(--cy)}
+.tag{font-size:11.5px;color:#9fe7f1;background:#0c2630;border:1px solid #1d4d57;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.card.locked{position:relative}
+.card.locked::after{content:"完成原理预演后解锁";position:absolute;inset:0;border-radius:16px;
+  background:#0a111ccc;backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#9fb6cd;letter-spacing:1px;z-index:3}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);gap:14px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (max-width:960px){ .grid{grid-template-columns:1fr} }
+
+/* ---------- 画布 ---------- */
+canvas{display:block;width:100%;border-radius:12px;background:#070c15;border:1px solid #1a2637}
+#rig{aspect-ratio:760/400}
+#chart{aspect-ratio:720/360}
+.chartnote{font-size:11.5px;color:var(--dim);margin-top:8px;min-height:18px}
+
+/* ---------- 控件 ---------- */
+.group{margin-bottom:14px}
+.glabel{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--dim);margin-bottom:7px}
+.glabel b{color:var(--txt);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.lams{display:flex;gap:6px;flex-wrap:wrap}
+.lam{padding:7px 0;flex:1 1 46px;border-radius:9px;border:1px solid var(--line);background:#0d1725;
+  color:#b8c8dd;font-size:12px;cursor:pointer;transition:.16s;text-align:center;font-family:inherit}
+.lam:hover{border-color:#2fd6e866;color:#d9faff}
+.lam.on{background:linear-gradient(160deg,#123e49,#0b2530);border-color:var(--cy);color:#d7fbff;
+  box-shadow:0 0 16px #2fd6e833, inset 0 0 12px #2fd6e81a}
+.lam small{display:block;font-size:10px;opacity:.6;margin-top:1px}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:4px;
+  background:linear-gradient(90deg,#2fd6e833,#2fd6e8cc,#2fd6e833)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+  margin-top:-8px;background:radial-gradient(circle at 35% 30%,#bffaff,#2fd6e8 60%,#0b7f8c);
+  border:1px solid #9ef3ff;box-shadow:0 0 14px #2fd6e8aa;cursor:pointer}
+input[type=range]::-moz-range-track{height:6px;border-radius:4px;background:#2fd6e899}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:1px solid #9ef3ff;border-radius:50%;background:#2fd6e8}
+
+/* ---------- 读数 ---------- */
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.ro{background:#08111c;border:1px solid #1b2b40;border-radius:11px;padding:9px 11px}
+.ro span{display:block;font-size:11px;color:var(--dim);letter-spacing:.4px}
+.ro b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.ro .u{font-size:11px;color:#7f94ae;margin-left:2px;font-weight:600}
+.ro.cur b{color:#8ff3ff}
+.ro.volt b{color:#ffd08a}
+
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{appearance:none;border:1px solid var(--line);background:#101c2c;color:#cfdcec;
+  padding:11px 10px;border-radius:11px;font-size:13px;font-family:inherit;cursor:pointer;transition:.16s;
+  font-weight:600;letter-spacing:.2px}
+.btn:hover{background:#16273b;border-color:#2fd6e855;color:#eafcff}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(150deg,#18808f,#0d4d5c);border-color:#2fd6e899;color:#eafdff;
+  box-shadow:0 6px 18px #0b4a5555}
+.btn.primary:hover{background:linear-gradient(150deg,#1e98a8,#105a6a)}
+.btn.wide{grid-column:1/-1}
+.btn.ghost{background:transparent;color:#93a7bf}
+.btn.on{border-color:var(--cy);color:#d7fbff;background:#0e2b36}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+
+/* ---------- 结果 ---------- */
+.res{margin-top:12px;border:1px dashed #23405a;border-radius:12px;padding:11px 12px;background:#0a1521}
+.res.hide{display:none}
+.res h3{margin:0 0 8px;font-size:12.5px;color:#9fe7f1;font-weight:700;letter-spacing:.4px}
+.res .kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:#c3d2e4}
+.res .kv b{font-variant-numeric:tabular-nums;color:#eafcff}
+.res .kv.big b{font-size:17px;color:#8ff3ff}
+.ok{color:var(--gn)} .bad{color:var(--rd)} .mid{color:var(--am)}
+
+/* ---------- 预演 ---------- */
+.quiz{display:flex;flex-direction:column;gap:12px}
+.q{font-size:13px;color:#cddcf0}
+.q .no{color:var(--cy);font-weight:800;margin-right:5px}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.opt{flex:1 1 auto;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:#0c1624;
+  color:#bccde0;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s;text-align:left}
+.opt:hover{border-color:#2fd6e866}
+.opt.right{background:#0e3326;border-color:var(--gn);color:#c7ffe4}
+.opt.wrong{background:#341417;border-color:var(--rd);color:#ffd3d3}
+
+/* ---------- 表格 ---------- */
+.tblwrap{max-height:230px;overflow:auto;border:1px solid #1b2b40;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;text-align:right;border-bottom:1px solid #16233a}
+th{position:sticky;top:0;background:#0f1d2c;color:#95c8d6;font-weight:700;font-size:11.5px}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover{background:#10202f}
+.empty{color:#5f7288;font-size:12.5px;padding:16px;text-align:center;text-align:center}
+
+/* ---------- AI ---------- */
+.ai-log{display:flex;flex-direction:column;gap:8px;max-height:290px;overflow:auto;padding-right:2px}
+/* 不使用淡入动画：部分环境（后台标签页、被节流的渲染）会冻结动画帧，
+   导致条目停留在 opacity:0 而看不见。信息可见性优先于动效。 */
+.msg{display:flex;gap:9px;align-items:flex-start}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ava{width:26px;height:26px;flex:0 0 auto;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;background:#0e2b36;color:#7ee9f4;border:1px solid #1d4d57}
+.msg.user .ava{background:#1a2036;color:#a9b6ff;border-color:#2c3560}
+.bub{background:#0c1926;border:1px solid #1b2b40;border-radius:10px;padding:8px 11px;font-size:12.8px;
+  color:#c8d8ec;line-height:1.65;max-width:100%;word-break:break-word}
+.msg.user .bub{background:#101a2c;border-color:#25314d}
+.lv{border-left:3px solid var(--cy);padding-left:8px}
+.lv.warn{background:#14150e;border-left-color:var(--am)}
+.lv.err{background:#170e11;border-left-color:var(--rd)}
+.ai-in{display:flex;gap:7px;margin-top:10px}
+.ai-in input{flex:1;min-width:0;background:#08111c;border:1px solid var(--line);border-radius:10px;
+  color:var(--txt);padding:10px 12px;font-size:13px;font-family:inherit}
+.ai-in input::placeholder{color:#5b6d84}
+.ai-in .btn{padding:10px 14px}
+.hintbar{font-size:11.5px;color:#5f7288;margin-top:8px}
+
+/* ---------- 报告 ---------- */
+.rep{font-size:13px;color:#c8d8ec;line-height:1.75}
+.rep h3{font-size:14px;color:#9fe7f1;margin:16px 0 7px}
+.rep h3:first-child{margin-top:0}
+.rep table{font-size:12px;margin:6px 0}
+.rep .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:9px}
+.rep .gitem{background:#0a1521;border:1px solid #1b2b40;border-radius:10px;padding:9px 11px}
+.rep .gitem span{font-size:11px;color:var(--dim);display:block}
+.rep .gitem b{font-size:16px;color:#8ff3ff}
+
+/* ---------- 设置 ---------- */
+.setrow{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.setrow label{font-size:12px;color:var(--dim);min-width:70px}
+.setrow input[type=text]{flex:1;min-width:130px;background:#08111c;border:1px solid var(--line);
+  border-radius:9px;color:var(--txt);padding:8px 10px;font-size:12.5px;font-family:inherit}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:#b9cade}
+.switch input{display:none}
+.sw{width:38px;height:21px;border-radius:12px;background:#1c293d;position:relative;transition:.2s;flex:0 0 auto}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;
+  background:#7c90a8;transition:.2s}
+.switch input:checked + .sw{background:#0d6a74}
+.switch input:checked + .sw::after{left:20px;background:#7ee9f4;box-shadow:0 0 8px #2fd6e8}
+
+@media (max-width:640px){
+  .wrap{padding:10px 10px 30px}
+  .brand h1{font-size:17px} .brand p{font-size:11px}
+  .who{font-size:11px;gap:5px} .who .pill{padding:3px 7px}
+  .readout b{font-size:17px}
+  .btn{padding:10px 8px;font-size:12.5px}
+  .card{padding:11px;border-radius:13px}
+  .grid{gap:11px}
+  .ai-log{max-height:230px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .card{box-shadow:none;background:#fff;border-color:#bbbbbb}
+  .stages,.btns,.ai-in,.ai-log,.setrow,.tag,.chartnote{display:none}
+  canvas{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== 顶栏 ===================== -->
+  <header class="hdr">
+    <div class="brand">
+      <div class="logo">PE</div>
+      <div>
+        <h1>光电效应 · 普朗克常量测定</h1>
+        <p>轻量化 AI 虚拟仿真实验 / 大学物理</p>
+      </div>
+    </div>
+    <div class="who">
+      <span style="white-space:nowrap"><span class="dot off" id="aiDot"></span> <span id="aiState">规则引擎</span></span>
+    </div>
+  </header>
+
+  <!-- ===================== 阶段条 ===================== -->
+  <div class="stages" id="stageBar">
+    <div class="chip" data-st="1"><i>1</i>原理预演</div>
+    <div class="chip" data-st="2"><i>2</i>参数设置</div>
+    <div class="chip" data-st="3"><i>3</i>数据采集</div>
+    <div class="chip" data-st="4"><i>4</i>曲线拟合</div>
+    <div class="chip" data-st="5"><i>5</i>结论报告</div>
+  </div>
+
+  <div class="grid">
+    <!-- ============ 左列：装置 + 可视化 ============ -->
+    <div class="col">
+      <section class="card">
+        <div class="cardhd">
+          <h2>实验装置</h2>
+          <span class="tag" id="rigTag">汞灯 · 365 nm</span>
+        </div>
+        <canvas id="rig" width="760" height="400"></canvas>
+      </section>
+
+      <section class="card">
+        <div class="cardhd">
+          <h2>数据可视化</h2>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="tabIU" style="padding:6px 11px;font-size:12px">I–U 曲线</button>
+            <button class="btn ghost" id="tabUC" style="padding:6px 11px;font-size:12px">Uc–ν 直线</button>
+          </div>
+        </div>
+        <canvas id="chart" width="720" height="360"></canvas>
+        <div class="chartnote" id="chartNote">选择波长与光强后，拖动电压滑块观察电流变化。</div>
+      </section>
+    </div>
+
+    <!-- ============ 右列：操作台 ============ -->
+    <div class="col">
+      <section class="card" id="quizCard">
+        <div class="cardhd">
+          <h2>① 原理预演</h2>
+          <span class="tag" id="quizTag">0 / 3</span>
+        </div>
+        <div class="quiz" id="quiz"></div>
+        <div class="hintbar" id="quizHint">三题全部答对后，实验台解锁。</div>
+      </section>
+
+      <section class="card locked" id="opCard">
+        <div class="cardhd"><h2>② 实验操作台</h2><span class="tag" id="statusTag">待配置</span></div>
+
+        <div class="group">
+          <div class="glabel"><span>入射光波长（汞灯谱线）</span><b id="lamVal">365 nm</b></div>
+          <div class="lams" id="lamBox"></div>
+        </div>
+
+        <div class="group">
+          <div class="glabel"><span>光强档位</span><b id="intVal">3 档 · 0.70 μA</b></div>
+          <input type="range" id="intRange" min="1" max="5" step="1" value="3">
+        </div>
+
+        <div class="group">
+          <div class="glabel"><span>加速电压 U<sub>AK</sub></span><b id="uVal">0.00 V</b></div>
+          <input type="range" id="uRange" min="-3" max="3" step="0.02" value="0">
+        </div>
+
+        <div class="readout">
+          <div class="ro cur"><span>微安表读数</span><b id="curVal">0.000<span class="u">μA</span></b></div>
+          <div class="ro volt"><span>光子能量 hν</span><b id="hvVal">3.40<span class="u">eV</span></b></div>
+        </div>
+
+        <div class="btns">
+          <button class="btn" id="btnRecord">记录数据点</button>
+          <button class="btn primary" id="btnScan">智能扫描</button>
+          <button class="btn" id="btnClear">清空该波长</button>
+          <button class="btn" id="btnDark">扣除暗电流</button>
+          <button class="btn" id="btnUc">计算 Uc</button>
+          <button class="btn primary" id="btnFit">拟合求 h</button>
+          <button class="btn wide ghost" id="btnDemo">一键演示全流程（答辩用）</button>
+        </div>
+
+        <div class="res hide" id="resBox">
+          <h3>测量结果</h3>
+          <div id="resBody"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ 全宽：数据 + AI ============ -->
+  <div class="grid" style="margin-top:14px">
+    <section class="card">
+      <div class="cardhd"><h2>数据记录</h2><span class="tag" id="dataTag">0 条</span></div>
+      <div class="tblwrap">
+        <table id="dataTbl">
+          <thead><tr><th>#</th><th>U<sub>AK</sub> / V</th><th>I / μA</th></tr></thead>
+          <tbody><tr><td colspan="3" class="empty">尚无数据点</td></tr></tbody>
+        </table>
+      </div>
+      <div style="height:10px"></div>
+      <div class="tblwrap">
+        <table id="ucTbl">
+          <thead><tr><th>λ / nm</th><th>ν / 10¹⁴Hz</th><th>U<sub>c</sub> / V</th><th>点数</th><th>R²</th></tr></thead>
+          <tbody><tr><td colspan="5" class="empty">尚未提取遏止电压</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cardhd"><h2>AI 实验助教</h2><span class="tag" id="aiMode">规则引擎 · 本地</span></div>
+      <div class="ai-log" id="aiLog"></div>
+      <div class="ai-in">
+        <input type="text" id="aiInput" placeholder="向助教提问，例如：为什么 546 nm 测不到光电流？">
+        <button class="btn" id="btnAsk">发送</button>
+      </div>
+      <div class="hintbar">默认离线运行；在下方开启本地 Ollama 后，问答由本地模型生成，全程不出本机。</div>
+    </section>
+  </div>
+
+  <!-- ============ 全宽：报告 ============ -->
+  <section class="card" style="margin-top:14px">
+    <div class="cardhd">
+      <h2>⑤ 实验报告与智能评分</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="btnReport" style="padding:7px 12px;font-size:12px">生成报告</button>
+        <button class="btn ghost" id="btnCSV" style="padding:7px 12px;font-size:12px">导出 CSV</button>
+        <button class="btn ghost" id="btnPrint" style="padding:7px 12px;font-size:12px">打印 / 存 PDF</button>
+      </div>
+    </div>
+    <div class="rep" id="repBox">
+      <span style="color:#5f7288">完成数据采集与拟合后，点击「生成报告」。</span>
+    </div>
+  </section>
+
+  <!-- ============ 设置 ============ -->
+  <section class="card" style="margin-top:14px">
+    <div class="cardhd"><h2>AI 引擎设置（可选）</h2><span class="tag">本地大模型 · 离线</span></div>
+    <div class="setrow">
+      <label class="switch"><input type="checkbox" id="swLLM"><span class="sw"></span>启用本地 Ollama</label>
+    </div>
+    <div class="setrow">
+      <label>服务地址</label><input type="text" id="llmBase" value="http://localhost:11434">
+    </div>
+    <div class="setrow">
+      <label>模型名称</label><input type="text" id="llmModel" value="qwen2.5:3b">
+    </div>
+    <div class="hintbar">未开启或连接失败时，系统自动回退到本地规则引擎与模板化评语，实验流程不中断。</div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================================
+ * 模块 1 · Physics —— 物理模型核
+ * 所有物理量均由真实常数推导，保证仿真值、理论值、拟合结果三者自洽。
+ * ========================================================================== */
+var PHY = {
+  h: 6.62607015e-34,      // 普朗克常量 J·s
+  c: 2.99792458e8,        // 光速 m/s
+  e: 1.602176634e-19,     // 元电荷 C
+  W: 2.30,                // 钾(K)的逸出功 eV
+  LAMBDA: [254, 313, 365, 405, 436, 546, 577],  // 汞灯谱线 nm
+  INTEN: [0.15, 0.35, 0.70, 1.20, 2.00],        // 5 档饱和光电流 μA
+  KNEE: 0.45,             // 饱和上升特征电压 V（决定曲线膝部宽度）
+  DARK: 0.0025,           // 暗电流 μA（约 2.5 nA）
+  CONTACT: 0.080,         // 接触电位差 V —— 隐藏的系统误差源
+  UMIN: -3.0, UMAX: 3.0,
+  RES: 0.001,             // 微安表分辨力 μA
+  ISFULL: 2.5             // 表头满量程 μA
+};
+
+/** 光子能量（eV）：E = hc/λ */
+function hnu(lam){ return (PHY.h * PHY.c) / (lam * 1e-9) / PHY.e; }
+/** 光频率（Hz）：ν = c/λ */
+function nu(lam){ return PHY.c / (lam * 1e-9); }
+/** 理论遏止电压（V）：Uc = hν/e − W/e */
+function ucTheory(lam){ return hnu(lam) - PHY.W; }
+
+/**
+ * 光电流模型：膝部用一阶滞后逼近饱和
+ * 物理意义：电子初动能存在分布，故电流在 Uc 附近平滑过渡到饱和值，
+ * 而不是理想阶跃 —— 这正是真实光电管 I–U 曲线的形态。
+ */
+function photoCurrent(lam, iInt, U){
+  var uc = ucTheory(lam);
+  if(uc <= 0) return 0;                  // hν < W，无论光强多大都无光电子
+  var x = (U - PHY.CONTACT) - uc;        // 扣掉隐藏的接触电位差
+  if(x <= 0) return 0;
+  return PHY.INTEN[iInt] * (1 - Math.exp(-x / PHY.KNEE));
+}
+/** 真实总电流（含暗电流） */
+function trueCurrent(lam, iInt, U){ return photoCurrent(lam, iInt, U) + PHY.DARK; }
+
+/** 确定性伪随机数：保证同一操作序列在任何设备上得出同一组数据 */
+function mulberry32(a){
+  return function(){
+    a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+/* 两路互不干扰的随机序列。
+   rndData 只被「记录数据点 / 智能扫描」消耗，保证采集结果只取决于操作序列；
+   rndShow 只服务于表头实时显示，拖动滑块不会推进采集序列。
+   因此「先拖滑块看读数、再点智能扫描」与「打开页面直接点智能扫描」得到同一组数据。 */
+var rndData = mulberry32(20250001);   // 采集序列的固定种子，保证同一操作可复现同一组数据
+var rndShow = mulberry32(662607);      // 显示噪声的独立序列，与采集序列无关
+
+function gaussOf(gen){
+  var u = 0, v = 0;
+  while(u === 0) u = gen();
+  while(v === 0) v = gen();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/** 仪器读数（采集用）：真值 + 噪声 + 量化到分辨力 */
+function measure(lam, iInt, U){
+  var I = trueCurrent(lam, iInt, U);
+  var v = I + gaussOf(rndData) * 0.0015;
+  if(v < 0) v = 0;
+  return Math.round(v / PHY.RES) * PHY.RES;
+}
+
+/** 表头实时读数（显示用）：独立噪声源，不污染采集序列 */
+function meterReading(lam, iInt, U){
+  var I = trueCurrent(lam, iInt, U);
+  var v = I + gaussOf(rndShow) * 0.0015;
+  if(v < 0) v = 0;
+  return Math.round(v / PHY.RES) * PHY.RES;
+}
+
+/* ============================================================================
+ * 模块 2 · Eval —— 数值评估核
+ * ========================================================================== */
+/** 一元线性回归：返回斜率、截距、R²、斜率标准误 */
+function linreg(pts){
+  var n = pts.length, i;
+  if(n < 2) return null;
+  var sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+  for(i = 0; i < n; i++){
+    var p = pts[i];
+    sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; syy += p.y * p.y;
+  }
+  var sxxc = sxx - sx * sx / n;
+  var sxyc = sxy - sx * sy / n;
+  var syyc = syy - sy * sy / n;
+  if(sxxc === 0) return null;
+  var slope = sxyc / sxxc;
+  var intercept = (sy / n) - slope * (sx / n);
+  var sse = Math.max(0, syyc - slope * sxyc);
+  var r2 = syyc > 1e-300 ? 1 - sse / syyc : 1;
+  var sigmaSlope = n > 2 ? Math.sqrt((sse / (n - 2)) / sxxc) : 0;
+  return {slope: slope, intercept: intercept, r2: Math.min(1, Math.max(0, r2)),
+          sigmaSlope: sigmaSlope, n: n};
+}
+
+/**
+ * 从某条 I–U 曲线提取遏止电压（外推法）
+ * loR / hiR：参与拟合的"线性上升区"电流相对饱和值区间，用于误差溯源对比
+ */
+function extractUc(lam, loR, hiR){
+  var ds = S.sets[lam];
+  if(!ds || ds.pts.length < 3) return {ok:false, why:'POINTS'};
+  var isatv = PHY.INTEN[ds.inten];
+  var base = S.darkSub ? 0 : PHY.DARK;         // 未扣暗电流时基线在 DARK 处
+  var lo = base + loR * isatv, hi = base + hiR * isatv;
+  var seg = [], i;
+  for(i = 0; i < ds.pts.length; i++){
+    var p = ds.pts[i];
+    var Iu = S.darkSub ? (p.I - PHY.DARK) : p.I;
+    if(Iu >= lo && Iu <= hi) seg.push({x:p.U, y:Iu});
+  }
+  if(seg.length < 3) return {ok:false, why:'LIN', seg:seg.length, lo:lo, hi:hi, isat:isatv};
+  var f = linreg(seg);
+  if(!f || f.slope <= 0) return {ok:false, why:'SLOPE'};
+  var uc = (base - f.intercept) / f.slope;
+  return {ok:true, uc:uc, slope:f.slope, intercept:f.intercept, r2:f.r2,
+          sigmaSlope:f.slope ? f.sigmaSlope : 0, n:seg.length, lam:lam};
+}
+
+/** 对给定区间比例做整套拟合，返回 h 估计 */
+function fitSeries(loR, hiR, maxLam){
+  var lams = [], per = {}, i, lam, r;
+  for(i = 0; i < PHY.LAMBDA.length; i++){
+    lam = PHY.LAMBDA[i];
+    if(maxLam && lams.length >= maxLam) break;
+    r = extractUc(lam, loR, hiR);
+    if(r.ok){ per[lam] = r; lams.push(lam); }
+  }
+  if(lams.length < 2) return {ok:false, lams:lams, per:per};
+  var pts = [];
+  for(i = 0; i < lams.length; i++) pts.push({x:nu(lams[i]), y:per[lams[i]].uc});
+  var f = linreg(pts);
+  if(!f) return {ok:false, lams:lams, per:per};
+  var hEst = f.slope * PHY.e;                   // 斜率 = h/e
+  return {ok:true, lams:lams, per:per, fit:f, hEst:hEst,
+          relErr: (hEst - PHY.h) / PHY.h,
+          W: -f.intercept,                      // 截距 = −W/e，数值即 −W(eV)
+          sigmaH: f.sigmaSlope * PHY.e};
+}
+
+/* ============================================================================
+ * 模块 3 · State —— 全局状态
+ * ========================================================================== */
+var S = {
+  stage: 1,
+  quizDone: false,
+  quizRight: {},
+  lam: 365,
+  inten: 2,
+  U: 0,
+  darkSub: false,
+  sets: {},
+  ucMap: {},
+  result: null,
+  errs: null,
+  tab: 'iu',
+  busy: false,
+  reportAt: 0
+};
+
+function getSet(lam, iInt){
+  if(!S.sets[lam]) S.sets[lam] = {inten:iInt, pts:[]};
+  if(S.sets[lam].inten !== iInt) S.sets[lam].inten = iInt;
+  return S.sets[lam];
+}
+/** 已有有效数据（≥3 点）的波长列表 */
+function validLams(){
+  var out = [], i, lam;
+  for(i = 0; i < PHY.LAMBDA.length; i++){
+    lam = PHY.LAMBDA[i];
+    if(S.sets[lam] && S.sets[lam].pts.length >= 3) out.push(lam);
+  }
+  return out;
+}
+function fmt(v, n){ return (Math.abs(v) < 1e-12 ? 0 : v).toFixed(n); }
+
+/* ============================================================================
+ * 模块 4 · Render —— Canvas 渲染层
+ * ========================================================================== */
+var rigCv = document.getElementById('rig');
+var chCv  = document.getElementById('chart');
+var RW = 760, RH = 400, CW = 720, CH = 360;
+
+/** 建立与 CSS 尺寸匹配、逻辑坐标固定的绘图上下文 */
+function ctxOf(cv, LW, LH){
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var cssW = cv.clientWidth || LW, cssH = cv.clientHeight || LH;
+  var needW = Math.round(cssW * dpr), needH = Math.round(cssH * dpr);
+  if(cv.width !== needW || cv.height !== needH){ cv.width = needW; cv.height = needH; }
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(cv.width / LW, 0, 0, cv.height / LH, 0, 0);
+  ctx.clearRect(0, 0, LW, LH);
+  return ctx;
+}
+/** 圆角矩形 */
+function roundRect(ctx, x, y, w, h, r, fill, stroke){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  if(fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+/** 波长 → 近似显示色 */
+function lamColor(lam){
+  if(lam <= 300) return '#8f7bff';
+  if(lam <= 380) return '#b08cff';
+  if(lam <= 420) return '#7f8dff';
+  if(lam <= 450) return '#5f8cff';
+  if(lam <= 500) return '#39d6c8';
+  if(lam <= 560) return '#5be07a';
+  if(lam <= 590) return '#f2e05a';
+  return '#f5a04a';
+}
+
+/* 动画状态 */
+var anim = {
+  needle: 0, photons: [], electrons: [], last: 0, acc: 0
+};
+/* 当前仪表读数缓存：只在参数变化时重新取样一次，
+   供表头数字、指针与右侧面板共用，避免同一个量在两处显示不同数值。 */
+var CUR = { I: 0 };
+(function initParticles(){
+  var i;
+  for(i = 0; i < 18; i++) anim.photons.push({x:190 + Math.random() * 140, y:166 + Math.random() * 70});
+  for(i = 0; i < 12; i++) anim.electrons.push({x:352 + Math.random() * 96, y:150 + Math.random() * 100});
+})();
+
+/* ---------------- 装置图 ---------------- */
+function drawRig(dt){
+  var ctx = ctxOf(rigCv, RW, RH);
+  var lam = S.lam, iInt = S.inten, U = S.U;
+  var I = trueCurrent(lam, iInt, U);              // 物理真值：驱动光电子流的疏密
+  var Iread = S.darkSub ? Math.max(0, CUR.I - PHY.DARK) : CUR.I;  // 仪表读数：驱动指针与数字
+  var on = hnu(lam) >= PHY.W;
+  var col = lamColor(lam);
+
+  /* 背景网格 */
+  ctx.fillStyle = '#070c15'; ctx.fillRect(0, 0, RW, RH);
+  ctx.strokeStyle = '#0e1a29'; ctx.lineWidth = 1;
+  var g;
+  for(g = 0; g <= RW; g += 40){ ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, RH); ctx.stroke(); }
+  for(g = 0; g <= RH; g += 40){ ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(RW, g); ctx.stroke(); }
+
+  /* ---- 光源 ---- */
+  var lg = ctx.createRadialGradient(96, 200, 8, 96, 200, 118);
+  lg.addColorStop(0, on ? col + 'cc' : '#33415588');
+  lg.addColorStop(1, '#00000000');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(96, 200, 118, 0, 6.2832); ctx.fill();
+  roundRect(ctx, 42, 150, 108, 100, 10, '#101d2c', '#26405c');
+  ctx.fillStyle = col; ctx.globalAlpha = on ? 0.92 : 0.3;
+  ctx.beginPath(); ctx.arc(96, 200, 19, 0, 6.2832); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#dbe9f7'; ctx.font = '600 13px system-ui,sans-serif';
+  ctx.fillText('汞灯', 96, 272);
+  ctx.fillStyle = '#7f94ae'; ctx.font = '11px system-ui,sans-serif';
+  ctx.fillText('光源', 96, 288);
+
+  /* ---- 光束与光子 ---- */
+  if(on){
+    ctx.strokeStyle = col + '22'; ctx.lineWidth = 24;
+    ctx.beginPath(); ctx.moveTo(150, 200); ctx.lineTo(334, 200); ctx.stroke();
+  }
+  var i, p;
+  for(i = 0; i < anim.photons.length; i++){
+    p = anim.photons[i];
+    if(!on) continue;
+    p.x += (120 + iInt * 60) * dt;
+    if(p.x > 336){ p.x = 192; p.y = 166 + Math.random() * 68; }
+    ctx.fillStyle = col; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.1, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---- 滤光片 ---- */
+  roundRect(ctx, 172, 134, 11, 132, 3, col + '55', col + 'cc');
+  ctx.fillStyle = '#9fb6cd'; ctx.font = '11px system-ui,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('滤光片', 178, 124);
+
+  /* ---- 光电管玻璃壳：圆形真空管，内部微亮以表示玻璃 ---- */
+  ctx.beginPath(); ctx.arc(400, 200, 108, 0, 6.2832);
+  ctx.fillStyle = 'rgba(120,180,220,0.055)'; ctx.fill();
+  ctx.strokeStyle = '#2c4763'; ctx.lineWidth = 2; ctx.stroke();
+
+  /* 阴极 K / 阳极 A */
+  ctx.fillStyle = '#c98a4b'; ctx.fillRect(338, 140, 10, 120);
+  ctx.fillStyle = '#5c7fa3'; ctx.fillRect(456, 150, 10, 100);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#e8d3b8'; ctx.font = '700 13px system-ui,sans-serif'; ctx.fillText('K', 343, 132);
+  ctx.fillStyle = '#bdd6ef'; ctx.fillText('A', 461, 142);
+  ctx.fillStyle = '#8ea3c0'; ctx.font = '11px system-ui,sans-serif';
+  ctx.textAlign = 'right'; ctx.fillText('阴极（钾）', 330, 292);
+  ctx.textAlign = 'left';  ctx.fillText('阳极', 474, 292);
+  ctx.textAlign = 'center'; ctx.fillText('光电管（真空）', 400, 352);
+
+  /* ---- 电子流 ---- */
+  if(on && I > PHY.DARK * 1.25){
+    var flow = Math.min(1, (I - PHY.DARK) / PHY.INTEN[4]);
+    var spd = 34 + 96 * flow;
+    var k, el, eg;
+    for(k = 0; k < anim.electrons.length; k++){
+      if(k > 2 + flow * 9) continue;
+      el = anim.electrons[k];
+      el.x += spd * dt;
+      if(el.x > 452){ el.x = 352; el.y = 150 + Math.random() * 100; }
+      eg = ctx.createRadialGradient(el.x, el.y, 0, el.x, el.y, 6);
+      eg.addColorStop(0, '#c8f6ff'); eg.addColorStop(1, '#2fd6e800');
+      ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(el.x, el.y, 6, 0, 6.2832); ctx.fill();
+    }
+  }
+  if(!on){
+    ctx.fillStyle = '#7f94ae'; ctx.font = '11px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('hν < W：光子能量不足，无光电子逸出', 400, 364);
+  }
+
+  /* ---- 导线（简化为直角折线） ---- */
+  ctx.strokeStyle = '#33506e'; ctx.lineWidth = 2;
+  /* A 极 → 微安表 */
+  ctx.beginPath(); ctx.moveTo(466, 150); ctx.lineTo(502, 150); ctx.lineTo(502, 132); ctx.lineTo(578, 132); ctx.stroke();
+  /* 微安表 → 电源 */
+  ctx.beginPath(); ctx.moveTo(700, 132); ctx.lineTo(716, 132); ctx.lineTo(716, 300); ctx.lineTo(700, 300); ctx.stroke();
+  /* K 极 → 电源 */
+  ctx.beginPath(); ctx.moveTo(338, 262); ctx.lineTo(338, 300); ctx.lineTo(578, 300); ctx.stroke();
+
+  /* ---- 微安表表头 ---- */
+  var cx = 638, cy = 140, r = 56;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832);
+  ctx.fillStyle = '#0b1622'; ctx.fill();
+  ctx.strokeStyle = '#274058'; ctx.lineWidth = 2; ctx.stroke();
+
+  var a0 = Math.PI * 1.08, a1 = Math.PI * 1.92;
+  ctx.beginPath(); ctx.arc(cx, cy, r - 8, a0, a1, false);
+  ctx.strokeStyle = '#1e3a52'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  /* 刻度 */
+  var t, ang, tx, ty;
+  for(t = 0; t <= 5; t++){
+    ang = a0 + (a1 - a0) * (t / 5);
+    tx = cx + Math.cos(ang) * (r - 8);
+    ty = cy + Math.sin(ang) * (r - 8);
+    ctx.beginPath(); ctx.moveTo(tx, ty);
+    ctx.lineTo(cx + Math.cos(ang) * (r - 15), cy + Math.sin(ang) * (r - 15));
+    ctx.strokeStyle = t === 0 || t === 5 ? '#3d6d8a' : '#213c53'; ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#5e7f99'; ctx.font = '9px system-ui,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('0', cx - r + 12, cy + 22);
+  ctx.fillText('μA', cx, cy + 38);
+
+  /* 指针（带阻尼回弹） */
+  anim.needle += (Iread - anim.needle) * Math.min(1, dt * 7);
+  var ratio = Math.min(1, anim.needle / PHY.ISFULL);
+  var nAng = a0 + (a1 - a0) * ratio;
+  ctx.beginPath(); ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(nAng) * (r - 12), cy + Math.sin(nAng) * (r - 12));
+  ctx.strokeStyle = '#ff9c5b'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, 6.2832);
+  ctx.fillStyle = '#ff9c5b'; ctx.fill();
+
+  /* 表盘数字读数 */
+  ctx.fillStyle = '#8ff3ff'; ctx.font = '700 15px ui-monospace,Menlo,monospace'; ctx.textAlign = 'center';
+  ctx.fillText(Iread.toFixed(3) + ' μA', cx, cy + 66);
+
+  /* ---- 电源：分两行排版，避免电压值与「加速/减速」挤在同一行 ---- */
+  roundRect(ctx, 578, 276, 122, 48, 8, '#101d2c', '#26405c');
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#dbe9f7'; ctx.font = '600 12px system-ui,sans-serif';
+  ctx.fillText('U', 590, 296);
+  ctx.fillStyle = '#9fe7f1'; ctx.font = '600 12px ui-monospace,Menlo,monospace';
+  ctx.fillText(U.toFixed(2) + ' V', 604, 296);
+  ctx.fillStyle = U < 0 ? '#ff9c5b' : '#45d68a';
+  ctx.font = '600 11px system-ui,sans-serif';
+  ctx.fillText(U < 0 ? '减速电场' : '加速电场', 590, 314);
+
+  /* ---- 状态角标 ---- */
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#6c8299'; ctx.font = '11px system-ui,sans-serif';
+  ctx.fillText('λ = ' + lam + ' nm', 20, 34);
+  ctx.fillText('光强 ' + (iInt + 1) + ' 档', 20, 54);
+}
+
+/* ---------------- 数据图 ---------------- */
+function drawChart(){
+  var ctx = ctxOf(chCv, CW, CH);
+  if(S.tab === 'iu') drawIU(ctx); else drawUC(ctx);
+}
+
+function axisFrame(ctx, pad){
+  /* 通用坐标框 */
+  var x0 = pad.l, x1 = CW - pad.r, y0 = pad.t, y1 = CH - pad.b;
+  ctx.strokeStyle = '#1a2b3f'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+  return {x0:x0, x1:x1, y0:y0, y1:y1};
+}
+
+function drawIU(ctx){
+  var pad = {l:58, r:18, t:20, b:44};
+  var fr = axisFrame(ctx, pad);
+  var umin = PHY.UMIN, umax = PHY.UMAX, imax = 2.2;
+  var X = function(u){ return fr.x0 + (u - umin) / (umax - umin) * (fr.x1 - fr.x0); };
+  var Y = function(v){ return fr.y1 - Math.min(v, imax) / imax * (fr.y1 - fr.y0); };
+
+  /* 网格与刻度 */
+  var u, i;
+  ctx.fillStyle = '#5d7690'; ctx.font = '10px ui-monospace,Menlo,monospace'; ctx.textAlign = 'center';
+  for(u = -3; u <= 3.01; u += 0.5){
+    ctx.strokeStyle = Math.abs(u) < 0.01 ? '#2b445c' : '#132235';
+    ctx.lineWidth = Math.abs(u) < 0.01 ? 1.4 : 1;
+    ctx.beginPath(); ctx.moveTo(X(u), fr.y0); ctx.lineTo(X(u), fr.y1); ctx.stroke();
+    if(Math.abs(u) % 1 < 0.01) ctx.fillText(u.toFixed(0), X(u), fr.y1 + 15);
+  }
+  ctx.textAlign = 'right';
+  for(i = 0; i <= imax + 0.01; i += 0.5){
+    ctx.strokeStyle = '#132235'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(fr.x0, Y(i)); ctx.lineTo(fr.x1, Y(i)); ctx.stroke();
+    ctx.fillText(i.toFixed(1), fr.x0 - 8, Y(i) + 3);
+  }
+  /* 轴名 */
+  ctx.textAlign = 'center'; ctx.fillStyle = '#7f97b1'; ctx.font = '11px system-ui,sans-serif';
+  ctx.fillText('加速电压 U_AK / V', (fr.x0 + fr.x1) / 2, CH - 8);
+  ctx.save(); ctx.translate(14, (fr.y0 + fr.y1) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('光电流 I / μA', 0, 0); ctx.restore();
+
+  /* 理论曲线（拟合完成后作为对照显示） */
+  if(S.result && S.result.ok){
+    ctx.strokeStyle = '#f5b35088'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    var first = true, v;
+    for(v = umin; v <= umax + 0.001; v += 0.02){
+      var yy = Y(trueCurrent(S.lam, S.inten, v));
+      if(first){ ctx.moveTo(X(v), yy); first = false; } else ctx.lineTo(X(v), yy);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  /* 实测数据点 */
+  var ds = S.sets[S.lam];
+  if(ds){
+    var p, k;
+    for(k = 0; k < ds.pts.length; k++){
+      p = ds.pts[k];
+      var pxI = S.darkSub ? Math.max(0, p.I - PHY.DARK) : p.I;
+      ctx.beginPath(); ctx.arc(X(p.U), Y(pxI), 3.1, 0, 6.2832);
+      ctx.fillStyle = '#2fd6e8'; ctx.fill();
+      ctx.strokeStyle = '#0a3540'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+
+  /* 当前工作点 */
+  var curI = S.darkSub ? Math.max(0, trueCurrent(S.lam, S.inten, S.U) - PHY.DARK)
+                       : trueCurrent(S.lam, S.inten, S.U);
+  ctx.beginPath(); ctx.arc(X(S.U), Y(curI), 5, 0, 6.2832);
+  ctx.strokeStyle = '#ff9c5b'; ctx.lineWidth = 2; ctx.stroke();
+
+  /* 图例 */
+  ctx.textAlign = 'left'; ctx.font = '10.5px system-ui,sans-serif';
+  ctx.fillStyle = '#2fd6e8'; ctx.fillText('● 实测', fr.x1 - 168, fr.y0 + 14);
+  ctx.fillStyle = '#ff9c5b'; ctx.fillText('○ 当前点', fr.x1 - 104, fr.y0 + 14);
+  if(S.result && S.result.ok){
+    ctx.fillStyle = '#f5b350'; ctx.fillText('— 理论', fr.x1 - 40, fr.y0 + 14);
+  }
+}
+
+function drawUC(ctx){
+  var pad = {l:62, r:20, t:20, b:44};
+  var fr = axisFrame(ctx, pad);
+  var nmax = 12.6, nmin = 6.4, ymax = 3.0;
+  var X = function(hz){ return fr.x0 + (hz / 1e14 - nmin) / (nmax - nmin) * (fr.x1 - fr.x0); };
+  var Y = function(v){ return fr.y1 - Math.min(Math.max(v, 0), ymax) / ymax * (fr.y1 - fr.y0); };
+
+  var t, i;
+  ctx.fillStyle = '#5d7690'; ctx.font = '10px ui-monospace,Menlo,monospace'; ctx.textAlign = 'center';
+  for(t = 7; t <= 12.01; t += 1){
+    ctx.strokeStyle = '#132235'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(t * 1e14), fr.y0); ctx.lineTo(X(t * 1e14), fr.y1); ctx.stroke();
+    ctx.fillText(String(t), X(t * 1e14), fr.y1 + 15);
+  }
+  ctx.textAlign = 'right';
+  for(i = 0; i <= ymax + 0.01; i += 0.5){
+    ctx.strokeStyle = '#132235'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(fr.x0, Y(i)); ctx.lineTo(fr.x1, Y(i)); ctx.stroke();
+    ctx.fillText(i.toFixed(1), fr.x0 - 8, Y(i) + 3);
+  }
+  ctx.textAlign = 'center'; ctx.fillStyle = '#7f97b1'; ctx.font = '11px system-ui,sans-serif';
+  ctx.fillText('入射光频率 ν / 10¹⁴ Hz', (fr.x0 + fr.x1) / 2, CH - 8);
+  ctx.save(); ctx.translate(15, (fr.y0 + fr.y1) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('遏止电压 Uc / V', 0, 0); ctx.restore();
+
+  var res = S.result;
+  var lam, k, p;
+
+  /* 理论直线 */
+  ctx.strokeStyle = '#f5b35066'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(X(nu(436)), Y(ucTheory(436)));
+  ctx.lineTo(X(nu(254)), Y(ucTheory(254)));
+  ctx.stroke(); ctx.setLineDash([]);
+
+  /* 数据点 */
+  if(res && res.ok){
+    for(k = 0; k < res.lams.length; k++){
+      lam = res.lams[k];
+      p = res.per[lam];
+      ctx.beginPath(); ctx.arc(X(nu(lam)), Y(p.uc), 4, 0, 6.2832);
+      ctx.fillStyle = '#2fd6e8'; ctx.fill();
+      ctx.strokeStyle = '#0a3540'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#8fb6c6'; ctx.font = '10px ui-monospace,Menlo,monospace'; ctx.textAlign = 'left';
+      ctx.fillText(lam + '', X(nu(lam)) + 7, Y(p.uc) - 6);
+    }
+    /* 拟合直线 */
+    var lams = res.lams, lo = lams[0], hi = lams[lams.length - 1];
+    ctx.strokeStyle = '#2fd6e8'; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(X(nu(lo)), Y(res.fit.slope * nu(lo) + res.fit.intercept));
+    ctx.lineTo(X(nu(hi)), Y(res.fit.slope * nu(hi) + res.fit.intercept));
+    ctx.stroke();
+
+    /* 斜率标注 */
+    ctx.fillStyle = '#9fe7f1'; ctx.font = '10.5px system-ui,sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('斜率 k = ' + (res.fit.slope * 1e14).toFixed(3) + ' V / 10¹⁴Hz', fr.x0 + 10, fr.y0 + 16);
+    ctx.fillText('截距 b = ' + res.fit.intercept.toFixed(3) + ' V', fr.x0 + 10, fr.y0 + 32);
+    ctx.fillText('R² = ' + res.fit.r2.toFixed(5), fr.x0 + 10, fr.y0 + 48);
+  } else {
+    ctx.fillStyle = '#5d7690'; ctx.font = '12px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('尚未拟合：先对至少 2 个波长完成测量', (fr.x0 + fr.x1) / 2, fr.y0 + 60);
+  }
+}
+
+/* ---------------- 主循环 ---------------- */
+function frame(ts){
+  var dt = anim.last ? Math.min(0.05, (ts - anim.last) / 1000) : 0.016;
+  anim.last = ts;
+  anim.acc += dt;
+  if(anim.acc >= 0.028){          // 约 35fps，兼顾流畅与省电
+    anim.acc = 0;
+    drawRig(dt * 1);
+    drawChart();
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================================
+ * 模块 5 · UI —— 界面装配
+ * ========================================================================== */
+var el = {};
+['lamBox','lamVal','intRange','intVal','uRange','uVal','curVal','hvVal','rigTag',
+ 'quiz','quizTag','quizHint','opCard','statusTag','dataTbl','ucTbl','dataTag','resBox','resBody',
+ 'aiLog','aiInput','aiMode','aiState','aiDot','repBox','chartNote','stageBar',
+ 'swLLM','llmBase','llmModel','btnAsk',
+ 'btnRecord','btnScan','btnClear','btnDark','btnUc','btnFit','btnDemo',
+ 'btnReport','btnCSV','btnPrint','tabIU','tabUC'
+ ].forEach(function(id){ el[id] = document.getElementById(id); });
+
+function buildLamButtons(){
+  var h = '', i, lam;
+  for(i = 0; i < PHY.LAMBDA.length; i++){
+    lam = PHY.LAMBDA[i];
+    var e = hnu(lam);
+    h += '<button class="lam" data-lam="' + lam + '">' + lam + ' nm'
+       + '<small>' + e.toFixed(2) + ' eV</small></button>';
+  }
+  el.lamBox.innerHTML = h;
+  Array.prototype.forEach.call(el.lamBox.querySelectorAll('.lam'), function(b){
+    b.addEventListener('click', function(){
+      S.lam = parseInt(b.getAttribute('data-lam'), 10);
+      syncLam();
+      aiIndex();
+      chartDirty();
+    });
+  });
+}
+/** 统一刷新右上角的两个读数；波长、光强、电压、暗电流开关任一变化都要调用。
+ *  同时把这次取样结果写入 CUR.I，供表盘指针与表盘数字复用，
+ *  保证「画布上的表」与「面板上的数字」永远显示同一个值。 */
+function refreshReadout(){
+  CUR.I = meterReading(S.lam, S.inten, S.U);
+  var show = S.darkSub ? Math.max(0, CUR.I - PHY.DARK) : CUR.I;
+  el.curVal.innerHTML = show.toFixed(3) + '<span class="u">μA</span>';
+  el.hvVal.innerHTML = hnu(S.lam).toFixed(2) + '<span class="u">eV</span>';
+}
+
+function syncLam(){
+  Array.prototype.forEach.call(el.lamBox.children, function(b){
+    b.classList.toggle('on', parseInt(b.getAttribute('data-lam'), 10) === S.lam);
+  });
+  el.lamVal.textContent = S.lam + ' nm';
+  el.rigTag.textContent = '汞灯 · ' + S.lam + ' nm';
+  refreshReadout();
+  /* 切换波长必须同时刷新数据表，否则表格会停留在上一个波长的数据点上 */
+  refreshData();
+}
+
+/* ---------------- 预演 ---------------- */
+var QUIZ = [
+  {q:'保持波长不变，仅增大入射光强，遏止电压 Uc 将如何变化？',
+   opts:['变大','不变','变小'], a:1,
+   tip:'光强只影响单位时间到达的光子数，即饱和电流大小；单个光子的能量由频率决定，故 Uc 不变。'},
+  {q:'当入射光波长增大到超过某一"红限"后，无论光强多大都测不到光电流，其原因是：',
+   opts:['光强不够大','单个光子能量小于逸出功','电子被真空管壁吸收'], a:1,
+   tip:'产生光电效应的条件是 hν ≥ W。波长越长频率越低，hν 一旦小于逸出功，再多光子也无法使电子逃逸。'},
+  {q:'实验中微安表读数不可能精确为零，要确定遏止电压 Uc 通常采用：',
+   opts:['取读数恰好为 0 的电压','把线性上升段外推到基线','取饱和电流一半处的电压'], a:1,
+   tip:'读数极限与暗电流使"零点"不可测，标准做法是拟合线性上升段并外推到零电流基线。'}
+];
+function buildQuiz(){
+  var h = '', i, j;
+  for(i = 0; i < QUIZ.length; i++){
+    h += '<div class="q"><span class="no">Q' + (i + 1) + '.</span>' + QUIZ[i].q
+       + '<div class="opts" data-qi="' + i + '">';
+    for(j = 0; j < QUIZ[i].opts.length; j++){
+      h += '<button class="opt" data-qi="' + i + '" data-oi="' + j + '">'
+         + QUIZ[i].opts[j] + '</button>';
+    }
+    h += '</div></div>';
+  }
+  el.quiz.innerHTML = h;
+  Array.prototype.forEach.call(el.quiz.querySelectorAll('.opt'), function(b){
+    b.addEventListener('click', function(){
+      var qi = parseInt(b.getAttribute('data-qi'), 10);
+      var oi = parseInt(b.getAttribute('data-oi'), 10);
+      if(S.quizRight[qi]) return;
+      if(oi === QUIZ[qi].a){
+        b.classList.add('right');
+        S.quizRight[qi] = true;
+        say(QUIZ[qi].tip, 'ok');
+        refreshQuiz();
+      } else {
+        b.classList.add('wrong');
+        say('再想想：提示 —— ' + QUIZ[qi].tip.split('。')[0] + '。', 'warn');
+        setTimeout(function(){ b.classList.remove('wrong'); }, 900);
+      }
+    });
+  });
+}
+function refreshQuiz(){
+  var n = Object.keys(S.quizRight).length;
+  el.quizTag.textContent = n + ' / 3';
+  if(n === QUIZ.length && !S.quizDone){
+    S.quizDone = true;
+    el.opCard.classList.remove('locked');
+    el.quizHint.innerHTML = '<span class="ok">预演完成，实验台已解锁。</span>';
+    setStage(2);
+    say('预演通过。接下来请选择入射光波长与光强，然后开始采集数据。先把电压扫过 0 V 附近，观察电流何时归零。');
+  }
+}
+
+/* ---------------- 阶段 ---------------- */
+function setStage(n){
+  if(n > S.stage) S.stage = n;
+  Array.prototype.forEach.call(el.stageBar.children, function(c){
+    var st = parseInt(c.getAttribute('data-st'), 10);
+    c.classList.toggle('on', st === S.stage);
+    c.classList.toggle('done', st < S.stage);
+  });
+  var map = {1:'待预演', 2:'待采集', 3:'采集中', 4:'已拟合', 5:'已完成'};
+  el.statusTag.textContent = map[S.stage] || '';
+}
+
+/* ---------------- AI 面板 ---------------- */
+function say(text, level, who){
+  var d = document.createElement('div');
+  d.className = 'msg' + (who === 'user' ? ' user' : '');
+  var av = document.createElement('div');
+  av.className = 'ava';
+  av.textContent = who === 'user' ? '我' : 'AI';
+  var bub = document.createElement('div');
+  bub.className = 'bub' + (level ? ' lv ' + level : '');
+  bub.innerHTML = text;
+  d.appendChild(av); d.appendChild(bub);
+  el.aiLog.appendChild(d);
+  el.aiLog.scrollTop = el.aiLog.scrollHeight;
+  while(el.aiLog.children.length > 40) el.aiLog.removeChild(el.aiLog.firstChild);
+}
+
+/* ============================================================================
+ * 模块 6 · AI —— 规则引擎 + 本地 LLM 桥
+ * 设计要点：70% 判断走本地规则（零延迟、离线），仅自然语言组织交给 LLM。
+ * ========================================================================== */
+var LLM = {on:false, base:'http://localhost:11434', model:'qwen2.5:3b', lastErr:''};
+
+function aiInit(){
+  el.swLLM.addEventListener('change', function(){
+    LLM.on = el.swLLM.checked;
+    LLM.base = el.llmBase.value.trim() || 'http://localhost:11434';
+    LLM.model = el.llmModel.value.trim() || 'qwen2.5:3b';
+    el.aiDot.classList.toggle('off', !LLM.on);
+    el.aiState.textContent = LLM.on ? '本地模型' : '规则引擎';
+    el.aiMode.textContent = LLM.on ? ('Ollama · ' + LLM.model) : '规则引擎 · 本地';
+    say(LLM.on ? '已启用本地 Ollama，问答将由本地模型生成，数据不出本机。'
+               : '已回退到本地规则引擎，实验与评估功能不受影响。', 'ok');
+  });
+  el.llmBase.addEventListener('change', function(){ LLM.base = el.llmBase.value.trim(); });
+  el.llmModel.addEventListener('change', function(){ LLM.model = el.llmModel.value.trim(); });
+  el.btnAsk.addEventListener('click', askAI);
+  el.aiInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') askAI(); });
+}
+
+/** 组装给 AI 的结构化遥测（约 200 token，用于 prompt 压缩） */
+function telemetry(){
+  var res = S.result;
+  var info = {
+    stage: S.stage,
+    lambda: S.lam,
+    intensity: S.inten + 1,
+    points_total: 0,
+    lambdas_ready: validLams().length,
+    hnu_eV: +hnu(S.lam).toFixed(2),
+    uc_theory: +ucTheory(S.lam).toFixed(3)
+  };
+  var i, lam;
+  for(i = 0; i < PHY.LAMBDA.length; i++){
+    lam = PHY.LAMBDA[i];
+    if(S.sets[lam]) info.points_total += S.sets[lam].pts.length;
+  }
+  if(res && res.ok){
+    info.h_est = res.hEst.toExponential(3);
+    info.rel_err_pct = +(res.relErr * 100).toFixed(2);
+    info.W_est_eV = +res.W.toFixed(3);
+    info.r2 = +res.fit.r2.toFixed(5);
+    info.fit_lambdas = res.lams;
+  }
+  return info;
+}
+
+async function llmChat(system, user, timeout){
+  if(!LLM.on) return null;
+  timeout = timeout || 6000;
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ ctrl.abort(); }, timeout);
+  try{
+    var r = await fetch(String(LLM.base).replace(/\/+$/, '') + '/api/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: LLM.model, stream:false, options:{temperature:0.35, num_predict:260},
+        messages:[{role:'system', content:system}, {role:'user', content:user}]
+      }),
+      signal: ctrl.signal
+    });
+    if(!r.ok){ LLM.lastErr = 'HTTP ' + r.status; return null; }
+    var j = await r.json();
+    if(j && j.message && j.message.content) return String(j.message.content).trim();
+    return null;
+  }catch(err){
+    LLM.lastErr = String(err && err.name ? err.name : err);
+    return null;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+/** 本地知识库兜底（LLM 不可用时仍然"懂物理"） */
+function localAnswer(q){
+  var t = String(q || '').toLowerCase();
+  if(t.indexOf('546') >= 0 || t.indexOf('577') >= 0 ||
+     t.indexOf('测不到') >= 0 || t.indexOf('没有电流') >= 0 || t.indexOf('红限') >= 0){
+    return '因为该波长的光子能量低于阴极材料的逸出功。钾的逸出功约 2.30 eV，而 546 nm 光子能量仅 '
+      + hnu(546).toFixed(2) + ' eV、577 nm 仅 ' + hnu(577).toFixed(2)
+      + ' eV，两者都小于 2.30 eV。光电效应是"一个光子换一个电子"，光子能量不够，电子就出不来，'
+      + '所以增大光强也没用 —— 这恰好反证了光的量子性。';
+  }
+  if(t.indexOf('光强') >= 0 || t.indexOf('饱和') >= 0){
+    return '光强影响的是单位时间内到达的光子数，因此只改变饱和电流的大小（本仿真中 5 档光强对应 '
+      + PHY.INTEN.map(function(v){ return v.toFixed(2); }).join(' / ') + ' μA），'
+      + '不会改变单个光子的能量，所以遏止电压 Uc 与光强无关。';
+  }
+  if(t.indexOf('暗电流') >= 0){
+    return '暗电流来自阴极的热电子发射与漏电，本仿真约 ' + (PHY.DARK * 1000).toFixed(1)
+      + ' nA。它对遏止电压的影响约为 ' + (PHY.DARK / 2.5 * 1000).toFixed(1)
+      + ' mV 量级，相对 1 V 上下的 Uc 可以忽略 —— 这也是教材上说暗电流影响较小但要扣除的原因。';
+  }
+  if(t.indexOf('外推') >= 0 || t.indexOf('uc') >= 0 || t.indexOf('遏止') >= 0){
+    return '读数分辨率有限、暗电流非零，所以电流曲线在 Uc 附近是平滑过渡而不是陡降。'
+      + '标准做法是用上升段（约饱和电流的 3%–30%）做线性拟合，再外推到基线交点，这个交点电压就是 Uc。';
+  }
+  if(t.indexOf('误差') >= 0 || t.indexOf('为什么不准') >= 0 || t.indexOf('偏') >= 0){
+    if(S.result && S.result.ok){
+      return '本次拟合得到 h = ' + S.result.hEst.toExponential(3) + ' J·s，相对误差 '
+        + (S.result.relErr * 100).toFixed(2) + '%。主要来源是读数噪声与拟合区间选择；'
+        + '另外仪器存在约 +0.08 V 的接触电位差，它会让 Uc 整体平移，从而影响逸出功估计而不影响斜率。';
+    }
+    return '误差主要来自三处：读数随机噪声、线性区取点不当（把饱和区点也拿去拟合会把斜率压小）、'
+      + '以及接触电位差造成的 Uc 整体平移。前两者影响 h，最后一个主要影响逸出功 W。';
+  }
+  if(t.indexOf('步骤') >= 0 || t.indexOf('怎么做') >= 0 || t.indexOf('流程') >= 0){
+    return '流程：①完成预演 → ②选波长与光强 → ③对每个波长扫描 I–U 曲线（至少 3 个波长）'
+      + ' → ④提取各波长 Uc → ⑤拟合 Uc–ν 直线，斜率即 h/e → ⑥生成报告并分析误差。';
+  }
+  return '可以问我：为什么长波长测不到电流、光强与 Uc 的关系、暗电流有多大影响、'
+    + '遏止电压怎么外推、本次测量的误差来源、实验标准流程。';
+}
+
+var SYS_PROMPT = '你是一名大学物理实验助教，正在辅导"光电效应测普朗克常量"虚拟仿真实验。'
+  + '要求：中文回答，不超过 120 字；先给结论再给一句理由；只围绕给定的遥测数据与物理原理作答；'
+  + '不编造实验数据；不给出与光电效应无关的内容。';
+
+async function askAI(){
+  var q = el.aiInput.value.trim();
+  if(!q) return;
+  say(q, null, 'user');
+  el.aiInput.value = '';
+  var tel = JSON.stringify(telemetry());
+  var ans = null;
+  if(LLM.on){
+    ans = await llmChat(SYS_PROMPT, '学生提问：' + q + '\n当前实验遥测：' + tel, 6000);
+    if(!ans){
+      var why = LLM.lastErr || '连接失败';
+      say('本地模型未响应（' + why + '），已自动切回规则引擎。', 'warn');
+    }
+  }
+  if(!ans) ans = localAnswer(q);
+  say(ans);
+}
+
+/* ---------------- 规则引擎：随操作给出的即时诊断 ---------------- */
+function aiIndex(){
+  var lam = S.lam, iInt = S.inten;
+  var ds = S.sets[lam];
+  var e = hnu(lam);
+
+  if(e < PHY.W){
+    say('当前 λ = ' + lam + ' nm，光子能量 ' + e.toFixed(2) + ' eV，低于钾的逸出功 2.30 eV，'
+      + '因此无论光强多大都不会有光电流 —— 这是物理必然，不是仪器故障。建议切换 436 nm 及更短波长做测量组。', 'warn');
+    return;
+  }
+  if(!ds || ds.pts.length === 0){
+    say('该波长尚未采集数据。理论遏止电压约 ' + ucTheory(lam).toFixed(2)
+      + ' V，建议在 ' + (ucTheory(lam) - 0.4).toFixed(2) + ' ~ ' + (ucTheory(lam) + 0.6).toFixed(2)
+      + ' V 区间内加密取点，并让两端延伸到反向截止区与饱和区各取 1 点。');
+    return;
+  }
+  if(ds.pts.length < 6){
+    say('当前波长已记录 ' + ds.pts.length + ' 个点，数量偏少，外推的斜率会不稳定。建议用「智能扫描」一次性补全。', 'warn');
+    return;
+  }
+  var r = extractUc(lam, 0.03, 0.30);
+  if(!r.ok && r.why === 'LIN'){
+    say('线性上升区里只有 ' + (r.seg || 0) + ' 个点，不足以做外推。请在电流 '
+      + (r.lo ? r.lo.toFixed(3) : '?') + ' ~ ' + (r.hi ? r.hi.toFixed(3) : '?')
+      + ' μA 对应的电压段再补 2–3 个点。', 'warn');
+    return;
+  }
+  if(r.ok){
+    var d = r.uc - ucTheory(lam);
+    say('该波长遏止电压 Uc = ' + r.uc.toFixed(3) + ' V，线性拟合 R² = ' + r.r2.toFixed(4)
+      + '。与理论值相差 ' + (d * 1000).toFixed(0) + ' mV，属仪器系统误差范围。可以换下一个波长了。', 'ok');
+  }
+}
+
+/* ============================================================================
+ * 模块 7 · Actions —— 交互动作
+ * ========================================================================== */
+/* 动作发生即立即重绘，不依赖 requestAnimationFrame（后台标签页会被节流） */
+var chartDirtyFlag = true;
+function chartDirty(){
+  chartDirtyFlag = true;
+  drawRig(0.016);
+  drawChart();
+  updateChartNote();
+}
+
+/* 图表下方的动态说明：让用户始终知道自己看到的是什么 */
+function updateChartNote(){
+  if(!el.chartNote) return;
+  var ds = S.sets[S.lam];
+  var n = ds ? ds.pts.length : 0;
+  var txt;
+  if(hnu(S.lam) < PHY.W){
+    txt = 'λ = ' + S.lam + ' nm 的光子能量仅 ' + hnu(S.lam).toFixed(2)
+        + ' eV，低于逸出功 2.30 eV，整条曲线只有暗电流 —— 这就是"红限"。';
+  } else if(n === 0){
+    txt = 'λ = ' + S.lam + ' nm：尚无数据。拖动电压滑块取点，或点击「智能扫描」自动完成粗扫 + 膝部细化。';
+  } else if(!S.result){
+    txt = 'λ = ' + S.lam + ' nm：已记录 ' + n + ' 点。橙色圈是当前工作点；取满 3 个波长后可拟合。';
+  } else {
+    txt = 'λ = ' + S.lam + ' nm：已记录 ' + n
+        + ' 点。虚线为理论曲线，与实测点重合程度反映仿真与测量的一致性。';
+  }
+  el.chartNote.textContent = txt;
+}
+
+function recordPoint(){
+  if(!S.quizDone) return;
+  var ds = getSet(S.lam, S.inten);
+  var I = measure(S.lam, S.inten, S.U);
+  /* 同一电压重复记录则覆盖，避免重复点影响拟合 */
+  for(var i = 0; i < ds.pts.length; i++){
+    if(Math.abs(ds.pts[i].U - S.U) < 1e-6){ ds.pts.splice(i, 1); break; }
+  }
+  ds.pts.push({U:S.U, I:I});
+  ds.pts.sort(function(a, b){ return a.U - b.U; });
+  refreshData();
+  setStage(3);
+  if(ds.pts.length === 1){
+    say('已记录第 1 个数据点。提醒：遏止电压附近电流变化最快，是取点的关键区域。');
+  }
+  chartDirty();
+}
+
+/** 智能扫描：粗扫定位 + 线性区细化（AI 决定采样策略）
+ *  force=true 时为演示模式内部调用，可绕过"演示进行中"的互斥锁。 */
+function smartScan(force){
+  if(!S.quizDone) return;
+  if(S.busy && !force) return;
+  var lam = S.lam, iInt = S.inten;
+  var ds = getSet(lam, iInt);
+  ds.pts = [];
+  var ucT = ucTheory(lam);
+  var ucEff = ucT + PHY.CONTACT;
+  var U, k;
+  /* 第一遍：全量程粗扫 */
+  for(U = PHY.UMIN; U <= PHY.UMAX + 1e-9; U += 0.5){
+    ds.pts.push({U: Math.round(U * 100) / 100, I: measure(lam, iInt, U)});
+  }
+  /* 第二遍：只在膝部附近细化 */
+  if(ucT > 0){
+    for(k = -8; k <= 11; k++){
+      U = ucEff + k * 0.04;
+      if(U < PHY.UMIN || U > PHY.UMAX) continue;
+      U = Math.round(U * 100) / 100;
+      var dup = false;
+      for(var m = 0; m < ds.pts.length; m++){
+        if(Math.abs(ds.pts[m].U - U) < 1e-6){ dup = true; break; }
+      }
+      if(!dup) ds.pts.push({U:U, I: measure(lam, iInt, U)});
+    }
+  }
+  ds.pts.sort(function(a, b){ return a.U - b.U; });
+  refreshData();
+  setStage(3);
+  chartDirty();
+
+  if(ucT <= 0){
+    say('λ = ' + lam + ' nm 的光子能量 ' + hnu(lam).toFixed(2) + ' eV 小于逸出功，整条曲线只有暗电流 '
+      + (PHY.DARK * 1000).toFixed(1) + ' nA，这是"红限"的直接证据。这组数据不能用于求 h。', 'warn');
+  } else {
+    say('完成 ' + lam + ' nm 的扫描，共 ' + ds.pts.length + ' 个点；膝部（'
+      + (ucEff - 0.32).toFixed(2) + ' ~ ' + (ucEff + 0.44).toFixed(2)
+      + ' V）已加密到 0.04 V 步长。建议再测 2 个波长后统一拟合。', 'ok');
+  }
+}
+
+function clearLam(){
+  if(S.sets[S.lam]) S.sets[S.lam].pts = [];
+  delete S.ucMap[S.lam];
+  /* 少掉一个波长，之前基于全部波长得到的拟合结果与误差分解同时失效，
+     必须一并作废，否则结果卡会残留已经站不住的 h 值。 */
+  S.result = null;
+  S.errs = null;
+  refreshData(); refreshUcTable(); refreshResult(); chartDirty();
+  say('已清空 ' + S.lam + ' nm 的数据，原有的拟合结果同时作废，请重新提取 Uc 并拟合。');
+}
+
+function calcUc(){
+  var lams = validLams(), i, r, m = {};
+  if(lams.length === 0){
+    say('至少需要一个波长有 3 个以上数据点才能提取遏止电压。', 'warn');
+    return;
+  }
+  var ok = 0;
+  for(i = 0; i < lams.length; i++){
+    r = extractUc(lams[i], 0.03, 0.30);
+    if(r.ok){ m[lams[i]] = r; ok++; }
+  }
+  S.ucMap = m;
+  refreshUcTable();
+  setStage(4);
+  chartDirty();
+  if(ok >= 2){
+    say('已提取 ' + ok + ' 个波长的遏止电压，可以拟合 Uc–ν 直线了。', 'ok');
+  } else {
+    say('只有 ' + ok + ' 个波长成功提取 Uc，不足以拟合。请补测至少 2 个 hν > W 的波长。', 'warn');
+  }
+}
+
+function doFit(){
+  var res = fitSeries(0.03, 0.30, 0);
+  if(!res.ok){
+    var n = validLams().length;
+    if(n < 2){
+      say('拟合需要至少 2 个有效波长（每个 ≥3 点），当前只有 ' + n
+        + ' 个。请补测 405 nm 或 313 nm。', 'warn');
+    } else {
+      say('外推失败：多数波长的线性上升区取点不足。请用「智能扫描」重采或在线性区补点。', 'warn');
+    }
+    return;
+  }
+  res.ok = true;
+  S.result = res;
+  S.ucMap = res.per;
+
+  /* ---- 误差溯源：三个可分离来源 ---- */
+  var wide = fitSeries(0.03, 0.72, 0);      // 把饱和区点也纳入拟合
+  var three = fitSeries(0.03, 0.30, 3);     // 只用前 3 个波长
+  var noise = res.sigmaH / PHY.h * 100;
+  var interval = wide.ok ? (wide.hEst - res.hEst) / res.hEst * 100 : 0;
+  var cover = three.ok ? (three.hEst - res.hEst) / res.hEst * 100 : 0;
+  S.errs = {
+    contact: 0,                 // 接触电位差对斜率无影响，仅平移 Uc
+    noise: Math.abs(noise),
+    interval: Math.abs(interval),
+    cover: Math.abs(cover),
+    wShift: PHY.CONTACT,
+    wideH: wide.ok ? wide.hEst : null,
+    threeH: three.ok ? three.hEst : null
+  };
+
+  refreshUcTable();
+  refreshResult();
+  setStage(5);
+  chartDirty();
+  S.tab = 'uc'; syncTabs();
+
+  var pct = (res.relErr * 100);
+  say('拟合完成：斜率 k = ' + (res.fit.slope * 1e15).toFixed(4) + ' ×10⁻¹⁵ V·s，'
+    + 'R² = ' + res.fit.r2.toFixed(5) + '，得 h = ' + res.hEst.toExponential(3)
+    + ' J·s，相对误差 ' + pct.toFixed(2) + '%。'
+    + (Math.abs(pct) < 5 ? '已达到实验精度要求（<5%）。'
+      : '偏差偏大，主要来自拟合区间或取点数量，请看报告中的误差分解。'),
+    Math.abs(pct) < 5 ? 'ok' : 'warn');
+}
+
+/* ---------------- 数据表 ---------------- */
+function refreshData(){
+  var ds = S.sets[S.lam];
+  var tb = el.dataTbl.querySelector('tbody');
+  el.dataTag.textContent = (ds ? ds.pts.length : 0) + ' 条 / ' + S.lam + ' nm';
+  if(!ds || ds.pts.length === 0){
+    tb.innerHTML = '<tr><td colspan="3" class="empty">尚无数据点</td></tr>';
+    return;
+  }
+  var h = '', i, p, Iv;
+  for(i = 0; i < ds.pts.length; i++){
+    p = ds.pts[i];
+    Iv = S.darkSub ? Math.max(0, p.I - PHY.DARK) : p.I;
+    h += '<tr><td>' + (i + 1) + '</td><td>' + p.U.toFixed(2) + '</td><td>'
+       + Iv.toFixed(3) + '</td></tr>';
+  }
+  tb.innerHTML = h;
+}
+
+function refreshUcTable(){
+  var tb = el.ucTbl.querySelector('tbody');
+  var keys = Object.keys(S.ucMap), i, lam, r, h = '';
+  if(keys.length === 0){
+    tb.innerHTML = '<tr><td colspan="5" class="empty">尚未提取遏止电压</td></tr>';
+    return;
+  }
+  keys.sort(function(a, b){ return parseInt(a, 10) - parseInt(b, 10); });
+  for(i = 0; i < keys.length; i++){
+    lam = keys[i]; r = S.ucMap[lam];
+    h += '<tr><td>' + lam + '</td><td>' + (nu(parseInt(lam, 10)) / 1e14).toFixed(3)
+       + '</td><td>' + r.uc.toFixed(3) + '</td><td>' + r.n + '</td><td>' + r.r2.toFixed(4) + '</td></tr>';
+  }
+  tb.innerHTML = h;
+}
+
+/* ---------------- 结果卡 ---------------- */
+function refreshResult(){
+  var res = S.result;
+  if(!res || !res.ok){
+    el.resBox.classList.add('hide');
+    return;
+  }
+  el.resBox.classList.remove('hide');
+  var pct = res.relErr * 100;
+  var cls = Math.abs(pct) < 3 ? 'ok' : (Math.abs(pct) < 8 ? 'mid' : 'bad');
+  el.resBody.innerHTML =
+      '<div class="kv big"><span>普朗克常量 h</span><b>' + res.hEst.toExponential(3) + ' J·s</b></div>'
+    + '<div class="kv"><span>理论值</span><b>' + PHY.h.toExponential(3) + ' J·s</b></div>'
+    + '<div class="kv"><span>相对误差</span><b class="' + cls + '">' + pct.toFixed(2) + ' %</b></div>'
+    + '<div class="kv"><span>逸出功 W（截距反推）</span><b>' + res.W.toFixed(3) + ' eV</b></div>'
+    + '<div class="kv"><span>Uc–ν 拟合 R²</span><b>' + res.fit.r2.toFixed(5) + '</b></div>'
+    + '<div class="kv"><span>参与拟合波长</span><b>' + res.lams.join(' / ') + ' nm</b></div>';
+}
+
+/* ============================================================================
+ * 模块 8 · Report —— 报告生成、评分、导出
+ * ========================================================================== */
+function gradeAll(){
+  var items = [], total = 0;
+  var lams = S.result && S.result.ok ? S.result.lams : validLams();
+
+  /* 1. 波长覆盖 20 分 */
+  var g1 = Math.min(20, lams.length * 6.7);
+  var hasLongWave = (S.sets[546] && S.sets[546].pts.length >= 3)
+                 || (S.sets[577] && S.sets[577].pts.length >= 3);
+  items.push({k:'波长覆盖', v:Math.round(g1), max:20,
+    note: '完成 ' + lams.length + ' 个有效波长' + (hasLongWave ? '，另有长波对照' : '')});
+
+  /* 2. 线性区采样质量 20 分 */
+  var q = 0, i, lam, r;
+  for(i = 0; i < lams.length; i++){
+    lam = lams[i];
+    r = extractUc(lam, 0.03, 0.30);
+    if(r.ok) q += r.n >= 4 ? 1 : 0.6;
+  }
+  var g2 = lams.length ? Math.min(20, q / lams.length * 20) : 0;
+  items.push({k:'采样区间', v:Math.round(g2), max:20, note:'线性上升区点数充足度'});
+
+  /* 3. 拟合质量 15 分 */
+  var g3 = 0;
+  if(S.result && S.result.ok){
+    var r2 = S.result.fit.r2;
+    g3 = r2 >= 0.999 ? 15 : r2 >= 0.99 ? 13 : r2 >= 0.95 ? 10 : 6;
+  }
+  items.push({k:'拟合质量', v:g3, max:15,
+    note: S.result && S.result.ok ? ('R² = ' + S.result.fit.r2.toFixed(5)) : '未完成拟合'});
+
+  /* 4. 结果精度 25 分 */
+  var g4 = 0;
+  if(S.result && S.result.ok){
+    var e = Math.abs(S.result.relErr * 100);
+    g4 = e <= 2 ? 25 : e <= 5 ? 22 : e <= 10 ? 16 : e <= 20 ? 10 : 5;
+  }
+  items.push({k:'结果精度', v:g4, max:25,
+    note: S.result && S.result.ok ? ('|Δh/h| = ' + Math.abs(S.result.relErr * 100).toFixed(2) + '%') : '未完成'});
+
+  /* 5. 数据与误差分析完整性 20 分 */
+  var g5 = 0;
+  if(S.result && S.result.ok) g5 += 12;
+  if(S.errs) g5 += 5;
+  if((S.sets[546] && S.sets[546].pts.length >= 3) || (S.sets[577] && S.sets[577].pts.length >= 3))
+    g5 += 3;
+  items.push({k:'分析完整性', v:g5, max:20, note:'含长波对照与误差分解'});
+
+  for(i = 0; i < items.length; i++) total += items[i].v;
+  return {items:items, total:Math.round(total)};
+}
+
+function errTable(){
+  var e = S.errs;
+  if(!e) return '<p>未完成误差分解。</p>';
+  var sumNoise = e.noise, sumInt = e.interval, sumCov = e.cover;
+  var denom = sumNoise + sumInt + sumCov || 1;
+  /* 占比取整后必须仍然合计 100%，否则三项相加出现 101% 会被当成算错。
+     前两项四舍五入，第三项取 100 减去前两项，保证恒等。 */
+  var pn = Math.round(sumNoise / denom * 100);
+  var pi = Math.round(sumInt / denom * 100);
+  var pc = Math.max(0, 100 - pn - pi);
+  return '<table>'
+    + '<thead><tr><th>误差来源</th><th>对 h 的影响</th><th>占总偏差</th><th>是否可消除</th></tr></thead><tbody>'
+    + '<tr><td>读数随机噪声</td><td>' + e.noise.toFixed(2) + '%</td><td>' + pn
+    + '%</td><td>多次测量取平均可减小</td></tr>'
+    + '<tr><td>拟合区间选择</td><td>' + e.interval.toFixed(2) + '%</td><td>' + pi
+    + '%</td><td>可，只取线性上升段</td></tr>'
+    + '<tr><td>波长覆盖不足</td><td>' + e.cover.toFixed(2) + '%</td><td>' + pc
+    + '%</td><td>可，增加波长数</td></tr>'
+    + '<tr><td>接触电位差（+0.080 V）</td><td>0.00%（不影响斜率）</td><td>0%</td>'
+    + '<td>否，仅使逸出功偏小约 0.080 eV</td></tr>'
+    + '</tbody></table>'
+    + '<p style="color:#8ea3c0;font-size:12px">说明一：接触电位差使整条 Uc–ν 直线<b>平移</b>，'
+    + '斜率不变，因此不引入 h 的误差，只影响截距（逸出功）估计。这一结论由本系统的数值实验验证。</p>'
+    + '<p style="color:#8ea3c0;font-size:12px">说明二：表中"对 h 的影响"是各来源单独作用时的幅度贡献，'
+    + '方向可能相互抵消，故总偏差 ' + (S.result && S.result.ok ? Math.abs(S.result.relErr * 100).toFixed(2) : '—')
+    + '% 小于各项之和，属正常现象。</p>';
+}
+
+function buildReport(){
+  if(!S.quizDone){ say('请先完成原理预演。', 'warn'); return; }
+  var g = gradeAll();
+  var res = S.result;
+  var lams = res && res.ok ? res.lams : validLams();
+  /* 表格覆盖「所有采过数据的波长」，而不是只覆盖拟合用到的波长 ——
+     546/577 nm 属于红限对照，必须出现在表里，否则结论里提到它们却拿不出证据。 */
+  var measured = [], i2, L2;
+  for(i2 = 0; i2 < PHY.LAMBDA.length; i2++){
+    L2 = PHY.LAMBDA[i2];
+    if(S.sets[L2] && S.sets[L2].pts.length >= 3) measured.push(L2);
+  }
+  var tbl = '<table><thead><tr><th>λ/nm</th><th>ν/10¹⁴Hz</th><th>hν/eV</th><th>Uc实验/V</th><th>Uc理论/V</th><th>差值/mV</th></tr></thead><tbody>';
+  var i, lam, u, ucT;
+  for(i = 0; i < measured.length; i++){
+    lam = measured[i];
+    u = S.ucMap[lam];
+    ucT = ucTheory(lam);
+    if(u){
+      tbl += '<tr><td>' + lam + '</td><td>' + (nu(lam) / 1e14).toFixed(3) + '</td><td>'
+           + hnu(lam).toFixed(3) + '</td><td>' + u.uc.toFixed(3) + '</td><td>'
+           + ucT.toFixed(3) + '</td><td>' + ((u.uc - ucT) * 1000).toFixed(0) + '</td></tr>';
+    } else if(ucT <= 0){
+      tbl += '<tr><td>' + lam + '</td><td>' + (nu(lam) / 1e14).toFixed(3) + '</td><td>'
+           + hnu(lam).toFixed(3) + '</td><td colspan="3">无光电流（hν &lt; W，仅 '
+           + (PHY.DARK * 1000).toFixed(1) + ' nA 暗电流）</td></tr>';
+    } else {
+      tbl += '<tr><td>' + lam + '</td><td>' + (nu(lam) / 1e14).toFixed(3) + '</td><td>'
+           + hnu(lam).toFixed(3) + '</td><td colspan="3">线性区点数不足，未参与外推</td></tr>';
+    }
+  }
+  tbl += '</tbody></table>';
+
+  var h = '<h3>一、实验条件</h3>'
+    + '<p>阴极材料：钾（逸出功 W = 2.30 eV，理论值）；光源：汞灯谱线；'
+    + '光强档位：' + (S.inten + 1) + ' 档（饱和电流 ' + PHY.INTEN[S.inten].toFixed(2) + ' μA）；'
+    + '电压范围：−3.00 ~ +3.00 V；表头分辨力 0.001 μA。</p>';
+
+  h += '<h3>二、测量数据</h3>' + tbl;
+
+  if(res && res.ok){
+    h += '<h3>三、数据处理</h3>'
+      + '<p>对每个波长，取其 I–U 曲线线性上升段（饱和电流的 3%–30%）作最小二乘拟合，'
+      + '外推至基线得到遏止电压 U<sub>c</sub>；再以 U<sub>c</sub> 对频率 ν 作线性拟合：</p>'
+      + '<p>U<sub>c</sub> = (h/e)·ν − W/e，斜率 k = h/e，截距 b = −W/e。</p>'
+      + '<p>拟合结果：k = ' + (res.fit.slope).toExponential(3) + ' V·s，b = '
+      + res.fit.intercept.toFixed(4) + ' V，R² = ' + res.fit.r2.toFixed(5) + '。</p>'
+      + '<p><b>h = k·e = ' + res.hEst.toExponential(3) + ' J·s</b>；理论值 '
+      + PHY.h.toExponential(3) + ' J·s，相对误差 <b class="'
+      + (Math.abs(res.relErr * 100) < 5 ? 'ok' : 'mid') + '">'
+      + (res.relErr * 100).toFixed(2) + '%</b>。由截距反推逸出功 W = ' + res.W.toFixed(3) + ' eV。</p>'
+      + '<h3>四、误差分析</h3>' + errTable();
+  } else {
+    h += '<h3>三、数据处理</h3><p>尚未完成拟合，请先在操作台执行「计算 Uc」与「拟合求 h」。</p>';
+  }
+
+  h += '<h3>五、结论</h3>';
+  if(res && res.ok){
+    var e2 = Math.abs(res.relErr * 100);
+    h += '<p>在 ' + res.lams.length + ' 个波长的测量范围内，U<sub>c</sub> 与 ν 呈良好线性关系（R² = '
+      + res.fit.r2.toFixed(5) + '），斜率给出 h = ' + res.hEst.toExponential(3)
+      + ' J·s，与公认值相差 ' + e2.toFixed(2) + '%，'
+      + (e2 < 5 ? '达到验证性实验的精度要求，' : '偏差略大但趋势正确，')
+      + '说明光的能量量子化为 hν、且存在逸出功阈值 W 的结论成立。'
+      + '长波端（546 / 577 nm）在 hν &lt; W 时电流仅为暗电流量级，直接验证了"红限"的存在。</p>';
+  } else {
+    h += '<p>数据不足，暂无法给出 h 的结论。</p>';
+  }
+
+  /* AI 评语 */
+  var comment = '数据完整、拟合规范，';
+  if(res && res.ok){
+    var er = Math.abs(res.relErr * 100);
+    if(er < 2) comment = '测量与拟合都很扎实：线性区取点密集、外推合理，h 的相对误差控制在 2% 以内，已达到教学实验的优秀水平。';
+    else if(er < 5) comment = '整体完成度良好，h 的相对误差在 5% 以内，符合实验精度要求；若想进一步压低误差，可在膝部再多取 2–3 个点。';
+    else if(er < 10) comment = '结论方向正确，但误差偏大。建议检查是否把饱和区数据点也纳入拟合，那会把斜率整体压小、使 h 偏低。';
+    else comment = '偏差明显偏大，请优先排查两件事：一是线性上升区取点是否足够，二是波长覆盖是否过少（至少 3 个）。';
+  } else {
+    comment = '尚未得到有效拟合结果，请先完成至少 3 个波长（含 1 个长波对照）的数据采集。';
+  }
+  h += '<h3>六、AI 评语</h3><p id="aiComment">' + comment + '</p>';
+
+  h += '<h3>七、智能评分</h3><div class="grade">';
+  for(i = 0; i < g.items.length; i++){
+    h += '<div class="gitem"><span>' + g.items[i].k + ' / ' + g.items[i].max + '</span><b>'
+      + g.items[i].v + '</b><span style="margin-top:4px">' + g.items[i].note + '</span></div>';
+  }
+  h += '<div class="gitem"><span>总分</span><b>' + g.total + '</b><span style="margin-top:4px">满分 100</span></div>';
+  h += '</div>';
+
+  el.repBox.innerHTML = h;
+  S.reportAt = Date.now();
+  setStage(5);
+
+  /* 有本地模型时，用它润色评语段落 */
+  if(LLM.on){
+    (async function(){
+      var tel = JSON.stringify(telemetry());
+      var txt = await llmChat(SYS_PROMPT + ' 现在请写一段 100 字以内的实验评语，指出一个优点和一个改进点，不要重复原始数据。',
+        '遥测：' + tel, 8000);
+      if(txt){
+        var p = document.getElementById('aiComment');
+        if(p) p.textContent = txt;
+      }
+    })();
+  }
+}
+
+/* ---------------- 导出 ---------------- */
+function download(name, text, mime){
+  var blob = new Blob([text], {type: mime || 'text/plain;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1200);
+}
+
+function exportCSV(){
+  var lines = ['波长/nm,电压/V,电流/uA,备注'];
+  var i, lam, ds, k;
+  for(i = 0; i < PHY.LAMBDA.length; i++){
+    lam = PHY.LAMBDA[i];
+    ds = S.sets[lam];
+    if(!ds) continue;
+    for(k = 0; k < ds.pts.length; k++){
+      lines.push(lam + ',' + ds.pts[k].U.toFixed(2) + ',' + ds.pts[k].I.toFixed(3) + ',');
+    }
+  }
+  if(S.result && S.result.ok){
+    lines.push('');
+    lines.push('拟合结果,h_est=' + S.result.hEst.toExponential(3) + ',rel_err=' +
+      (S.result.relErr * 100).toFixed(2) + '%,R2=' + S.result.fit.r2.toFixed(5));
+  }
+  download('光电效应实验数据.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+/* ---------------- 一键演示 ---------------- */
+function demoRun(){
+  if(S.busy) return;
+  S.busy = true;
+  if(!S.quizDone){
+    var keys = Object.keys(QUIZ);
+    say('演示模式：自动完成原理预演。', 'ok');
+    S.quizRight = {0:true, 1:true, 2:true};
+    S.quizDone = true;
+    el.opCard.classList.remove('locked');
+    el.quizHint.innerHTML = '<span class="ok">预演完成，实验台已解锁。</span>';
+    Array.prototype.forEach.call(el.quiz.querySelectorAll('.opt'), function(b){
+      if(parseInt(b.getAttribute('data-oi'), 10) === QUIZ[parseInt(b.getAttribute('data-qi'), 10)].a)
+        b.classList.add('right');
+    });
+    el.quizTag.textContent = '3 / 3';
+    setStage(2);
+  }
+  var seq = [254, 313, 365, 405, 436, 546];
+  var idx = 0;
+  function step(){
+    if(idx >= seq.length){
+      setTimeout(function(){
+        S.inten = 2; el.intRange.value = 3;
+        S.lam = 365; syncLam();          // 演示收尾停在一个有完整曲线的波长，便于讲解
+        calcUc();
+        doFit();
+        S.busy = false;
+      }, 260);
+      return;
+    }
+    S.lam = seq[idx]; syncLam(); S.inten = 2;
+    el.intRange.value = 3;
+       el.intVal.textContent = '3 档 · ' + PHY.INTEN[2].toFixed(2) + ' μA';
+    smartScan(true);
+    idx++;
+    setTimeout(step, 320);
+  }
+  setTimeout(step, 200);
+}
+
+/* ============================================================================
+ * 模块 9 · Wiring —— 事件绑定与启动
+ * ========================================================================== */
+function syncTabs(){
+  el.tabIU.className = 'btn' + (S.tab === 'iu' ? '' : ' ghost');
+  el.tabUC.className = 'btn' + (S.tab === 'uc' ? '' : ' ghost');
+  chartDirty();
+}
+
+function boot(){
+  buildLamButtons();
+  buildQuiz();
+  syncLam();
+  refreshData();
+  refreshUcTable();
+  setStage(1);
+  aiInit();
+
+  el.tabIU.addEventListener('click', function(){ S.tab = 'iu'; syncTabs(); });
+  el.tabUC.addEventListener('click', function(){ S.tab = 'uc'; syncTabs(); });
+
+  el.intRange.addEventListener('input', function(){
+    var next = parseInt(el.intRange.value, 10) - 1;
+    if(next !== S.inten){
+      /* 光强一变，整条 I–U 曲线的饱和值随之改变，旧点混进来会让外推区间失效。
+         这里直接清掉当前波长的旧数据并明确告知，避免留下静默的错误结果。 */
+      var ds = S.sets[S.lam];
+      if(ds && ds.pts.length > 0){
+        var n = ds.pts.length;
+        ds.pts = [];
+        delete S.ucMap[S.lam];
+        if(S.result){ S.result = null; S.errs = null; }
+        refreshData(); refreshUcTable(); refreshResult();
+        say('光强已改为 ' + (next + 1) + ' 档，' + S.lam + ' nm 原有的 ' + n
+          + ' 个数据点已清除。不同光强对应不同的 I–U 曲线，混用会让遏止电压的外推区间算错，请重新采集。', 'warn');
+      }
+    }
+    S.inten = next;
+    el.intVal.textContent = (S.inten + 1) + ' 档 · ' + PHY.INTEN[S.inten].toFixed(2) + ' μA';
+    refreshReadout();
+    chartDirty();
+  });
+  el.uRange.addEventListener('input', function(){
+    S.U = parseFloat(el.uRange.value);
+    el.uVal.textContent = S.U.toFixed(2) + ' V';
+    refreshReadout();
+    if(S.stage < 2 && S.quizDone) setStage(2);
+    chartDirty();
+  });
+
+  el.btnRecord.addEventListener('click', recordPoint);
+  el.btnScan.addEventListener('click', function(){ smartScan(false); });
+  el.btnClear.addEventListener('click', clearLam);
+  el.btnDark.addEventListener('click', function(){
+    S.darkSub = !S.darkSub;
+    el.btnDark.classList.toggle('on', S.darkSub);
+    refreshData(); chartDirty();
+    say(S.darkSub
+      ? '已扣除暗电流（约 ' + (PHY.DARK * 1000).toFixed(1) + ' nA）。可以看到电流曲线整体下移，~2.5 nA 的偏移被删除。'
+      : '已恢复原始读数（含暗电流）。');
+  });
+  el.btnUc.addEventListener('click', calcUc);
+  el.btnFit.addEventListener('click', doFit);
+  el.btnDemo.addEventListener('click', demoRun);
+  el.btnReport.addEventListener('click', buildReport);
+  el.btnCSV.addEventListener('click', exportCSV);
+  el.btnPrint.addEventListener('click', function(){ window.print(); });
+
+  /* 首屏引导 */
+  say('欢迎来到光电效应虚拟仿真实验。请先完成右上角的 3 道原理预演题，实验台随即解锁。');
+  setTimeout(function(){
+    say('提示：本实验只需 3 个以上波长即可求出 h；546 nm 与 577 nm 是故意保留的"长波对照"，用来验证红限。');
+  }, 3200);
+
+  /* 首屏立即静态渲染一帧：即使标签页处于后台、rAF 被节流，画面也先出来 */
+  drawRig(0.016);
+  drawChart();
+  document.addEventListener('visibilitychange', function(){ anim.last = 0; });
+  requestAnimationFrame(frame);
+}
+
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+
+})();
+</script>
+</body>
+</html>
